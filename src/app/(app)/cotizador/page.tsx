@@ -147,7 +147,7 @@ export default function CotizadorPage() {
               <Campo label="Insumos por unidad" ayuda="Imanes, cadena, caja…">
                 <Input value={insumos} onChange={(e) => setInsumos(e.target.value)} inputMode="decimal" placeholder="$ 0" />
               </Campo>
-              <Campo label="Margen" ayuda={`Vacío: el de Precios, ${datos.gastos.margenMinorista} %`}>
+              <Campo label="Margen" ayuda={`% del precio, no del costo. Vacío: el de Precios, ${datos.gastos.margenMinorista} %`}>
                 <Input value={margen} onChange={(e) => setMargen(e.target.value)} inputMode="decimal" placeholder={`${datos.gastos.margenMinorista} %`} />
               </Campo>
             </div>
@@ -193,7 +193,17 @@ export default function CotizadorPage() {
               <>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {c!.canales.map((k, i) => {
-                    const bajo = k.margen < margenObjetivo - 0.5;
+                    const bajo = !k.imposible && k.margen < margenObjetivo - 0.5;
+                    if (k.imposible)
+                      return (
+                        <div key={k.canal} className="rounded-xl border border-amber-500/40 bg-card p-5">
+                          <p className="text-sm text-muted-foreground">{k.nombre}</p>
+                          <p className="mt-1 font-mono text-[26px] leading-none font-medium text-muted-foreground">No da</p>
+                          <p className="mt-3 border-t pt-3 text-xs leading-5 text-amber-600 dark:text-amber-400">
+                            Con {margenObjetivo} % no hay precio: {k.canal === "ml" ? "Mercado Libre y los impuestos se llevan" : "los gastos de este canal se llevan"} el {100 - k.maximo - 1} % de lo que se cobra. El máximo es {k.maximo} %.
+                          </p>
+                        </div>
+                      );
                     return (
                       <div key={k.canal} className={`rounded-xl border bg-card p-5 ${i === 0 ? "ring-1 ring-primary/30" : ""}`}>
                         <p className="text-sm text-muted-foreground">{k.nombre}</p>
@@ -208,6 +218,10 @@ export default function CotizadorPage() {
                           <p className="flex justify-between">
                             <span className="text-muted-foreground">Margen</span>
                             <span className={`font-mono tabular-nums ${bajo ? "text-amber-600 dark:text-amber-400" : ""}`}>{Math.round(k.margen)} %</span>
+                          </p>
+                          <p className="flex justify-between">
+                            <span className="text-muted-foreground">Sobre el costo</span>
+                            <span className="font-mono tabular-nums">{Math.round(k.sobreCosto)} %</span>
                           </p>
                           {bajo && k.canal !== "personalizado" && (
                             <p className="mt-1 text-xs leading-4 text-amber-600 dark:text-amber-400">
